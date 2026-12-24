@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freelancer Invoice &amp; Quote Studio</title>
+<meta name="description" content="Offline invoice and quote maker for freelancers. PKR, USD and EUR, manual exchange rates, JazzCash / Easypaisa / bank payment details, print-ready PDF layout. No sign-up, data stays in your browser.">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="app-header no-print">
+  <div>
+    <h1>🧾 Freelancer Invoice &amp; Quote Studio</h1>
+    <p class="tagline">Create invoices &amp; quotes offline — PKR / USD / EUR, bank · JazzCash · Easypaisa. Your data never leaves this browser.</p>
+  </div>
+  <div class="header-actions">
+    <button id="btn-new-invoice" class="btn primary" type="button">+ New invoice</button>
+    <button id="btn-new-quote" class="btn" type="button">+ New quote</button>
+    <button id="btn-sample" class="btn ghost" type="button">Load sample data</button>
+  </div>
+</header>
+
+<section class="stats no-print" id="stats" aria-label="Summary"></section>
+
+<main class="layout">
+  <!-- ============ left column: history + editor ============ -->
+  <div class="column no-print">
+    <section class="card" aria-labelledby="history-title">
+      <div class="card-head">
+        <h2 id="history-title">History</h2>
+        <div class="head-actions">
+          <button id="btn-export" class="btn small" type="button">Export JSON</button>
+          <label class="btn small file-btn">Import JSON
+            <input id="file-import" type="file" accept="application/json,.json" hidden>
+          </label>
+        </div>
+      </div>
+      <div class="filters">
+        <input id="filter-query" type="search" placeholder="Search client, number, item…" aria-label="Search documents">
+        <select id="filter-type" aria-label="Filter by type">
+          <option value="all">All types</option><option value="invoice">Invoices</option><option value="quote">Quotes</option>
+        </select>
+        <select id="filter-status" aria-label="Filter by status">
+          <option value="all">All statuses</option>
+          <option value="draft">Draft</option><option value="sent">Sent</option>
+          <option value="paid">Paid</option><option value="overdue">Overdue</option>
+          <option value="accepted">Accepted</option><option value="declined">Declined</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div id="doc-list" class="doc-list"></div>
+      <p id="doc-list-empty" class="empty" hidden>No documents match. Create one, or load the sample data to explore.</p>
+    </section>
+
+    <form id="editor" class="card" novalidate aria-labelledby="editor-title">
+      <div class="card-head">
+        <h2 id="editor-title">Editor</h2>
+        <span id="editor-mode" class="badge">New</span>
+      </div>
+      <div id="form-errors" class="errors" role="alert" hidden></div>
+
+      <fieldset>
+        <legend>Document</legend>
+        <div class="grid2">
+          <label>Type
+            <select id="f-type"><option value="invoice">Invoice</option><option value="quote">Quote</option></select>
+          </label>
+          <label>Number <input id="f-number" type="text" placeholder="INV-2026-001"></label>
+          <label>Status
+            <select id="f-status">
+              <option value="draft">Draft</option><option value="sent">Sent</option>
+              <option value="paid">Paid</option><option value="accepted">Accepted</option>
+              <option value="declined">Declined</option><option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <label>Currency
+            <select id="f-currency"><option value="PKR">PKR — Rs</option><option value="USD">USD — $</option><option value="EUR">EUR — €</option></select>
+          </label>
+          <label>Issue date <input id="f-issue" type="date" required></label>
+          <label><span id="due-label">Due date</span> <input id="f-due" type="date"></label>
+          <label id="rate-wrap" hidden>Manual rate (1 <span id="rate-cur">USD</span> = ? PKR)
+            <input id="f-rate" type="number" min="0" step="0.01" placeholder="e.g. 280">
+          </label>
+        </div>
+        <p class="hint" id="converted-hint" hidden></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>From (you)</legend>
+        <div class="grid2">
+          <label>Your name / business <input id="f-from-name" type="text" placeholder="Faheem — Web &amp; App Developer"></label>
+          <label>Your email <input id="f-from-email" type="email" placeholder="you@example.com"></label>
+          <label>Your phone <input id="f-from-phone" type="tel" placeholder="+92 3XX XXXXXXX"></label>
+          <label>City / address <input id="f-from-address" type="text" placeholder="Lahore, Pakistan"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Client</legend>
+        <div class="grid2">
+          <label>Client name * <input id="f-client-name" type="text" placeholder="Client or company name" required></label>
+          <label>Client email <input id="f-client-email" type="email" placeholder="client@example.com"></label>
+          <label>Client phone <input id="f-client-phone" type="tel"></label>
+          <label>Client address <input id="f-client-address" type="text"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Items</legend>
+        <div class="items-head" aria-hidden="true"><span>Description</span><span>Qty</span><span>Rate</span><span>Amount</span><span></span></div>
+        <div id="items"></div>
+        <button id="btn-add-item" class="btn small" type="button">+ Add item</button>
+        <div class="grid2 totals-inputs">
+          <label>Discount type
+            <select id="f-discount-type"><option value="percent">Percent %</option><option value="fixed">Fixed amount</option></select>
+          </label>
+          <label>Discount value <input id="f-discount" type="number" min="0" step="0.01" value="0"></label>
+          <label>Tax % <input id="f-tax" type="number" min="0" max="100" step="0.01" value="0"></label>
+        </div>
+        <p class="hint">Order: subtotal → discount → tax on the discounted amount → total.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Payment methods (edit the placeholders with your real details)</legend>
+        <label class="check"><input type="checkbox" id="pay-bank-on" checked> Bank transfer</label>
+        <div class="grid2">
+          <label>Bank name <input id="pay-bank-name" type="text" placeholder="Your bank name"></label>
+          <label>Account title <input id="pay-bank-title" type="text" placeholder="Your account title"></label>
+          <label>IBAN / account no. <input id="pay-bank-iban" type="text" placeholder="PK00 XXXX 0000 0000 0000 0000"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pay-jazz-on" checked> JazzCash</label>
+        <div class="grid2">
+          <label>JazzCash number <input id="pay-jazz-number" type="tel" placeholder="03XX-XXXXXXX"></label>
+          <label>Account title <input id="pay-jazz-title" type="text" placeholder="Your name"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="pay-easy-on" checked> Easypaisa</label>
+        <div class="grid2">
+          <label>Easypaisa number <input id="pay-easy-number" type="tel" placeholder="03XX-XXXXXXX"></label>
+          <label>Account title <input id="pay-easy-title" type="text" placeholder="Your name"></label>
+        </div>
+        <p class="hint">These details are saved only in this browser (localStorage) and printed on the document. Never commit real account numbers to a public repo.</p>
+      </fieldset>
+
+      <label>Notes <textarea id="f-notes" rows="3" placeholder="Payment terms, thank-you note, quote validity…"></textarea></label>
+
+      <div class="editor-actions">
+        <button id="btn-save" class="btn primary" type="submit">Save document</button>
+        <button id="btn-print" class="btn" type="button">Print / Save PDF</button>
+        <button id="btn-reset" class="btn ghost" type="button">Clear form</button>
+      </div>
+      <p id="save-msg" class="save-msg" role="status"></p>
+    </form>
+  </div>
+
+  <!-- ============ right column: live preview (the printable sheet) ============ -->
+  <div class="column preview-column">
+    <h2 class="no-print preview-title">Preview <span class="hint">(this sheet is what prints)</span></h2>
+    <article id="preview" class="sheet" aria-label="Document preview"></article>
+  </div>
+</main>
+
+<footer class="app-footer no-print">
+  <p>Built by <a href="https://github.com/itxfeem" rel="noopener">Faheem (@itxfeem)</a> · Works fully offline · Exchange rates are typed by you — no live-rate API, no accounts, no tracking.</p>
+</footer>
+
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

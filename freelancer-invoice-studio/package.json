@@ -1,0 +1,9 @@
+{
+  "name": "freelancer-invoice-studio",
+  "version": "1.0.0",
+  "description": "Offline invoice & quote maker for freelancers (PKR/USD/EUR, bank/JazzCash/Easypaisa). Vanilla JS, no dependencies.",
+  "private": true,
+  "scripts": { "test": "node --test \"tests/*.test.js\"" },
+  "license": "MIT",
+  "author": "Faheem (https://github.com/itxfeem)"
+}
